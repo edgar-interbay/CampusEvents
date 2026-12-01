@@ -1,5 +1,8 @@
 using CampusEvents.Controllers;
+using CampusEvents.Data;
 using CampusEvents.Models;
+using CampusEvents.ViewModels;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -21,13 +24,13 @@ public class EventsControllerTests
 		return clock;
 	}
 
-	private static Event MakeEvent(string title, EventStatus status, DateTime start, int categoryId, string organizerId)
+	private static Event MakeEvent(string title, EventStatus status, DateTime start, int categoryId, string organizerId, string location = "Campus Student Center")
 	{
 		return new Event
 		{
 			Title = title,
 			Description = "CEMS relational regression example",
-			Location = "Campus Student Center",
+			Location = location,
 			StartDateTime = start,
 			EndDateTime = start.AddHours(2),
 			Capacity = 50,
@@ -36,6 +39,157 @@ public class EventsControllerTests
 			CategoryId = categoryId,
 			OrganizerId = organizerId
 		};
+	}
+
+
+	private static EventsController CreateController(ApplicationDbContext context, FakeTimeProvider clock, string queryString = "")
+	{
+		var httpContext = new DefaultHttpContext();
+		httpContext.Request.QueryString = new QueryString(queryString);
+		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock)
+		{
+			ControllerContext = new ControllerContext { HttpContext = httpContext }
+		};
+		controller.Url = new FixedUrlHelper(controller.ControllerContext);
+		return controller;
+	}
+
+	private sealed class FixedUrlHelper : IUrlHelper
+	{
+		public FixedUrlHelper(ActionContext actionContext) { ActionContext = actionContext; }
+		public ActionContext ActionContext { get; }
+		public string? Action(UrlActionContext actionContext) => "/Events";
+		public string? Content(string? contentPath) => contentPath;
+		public bool IsLocalUrl(string? url) => true;
+		public string? RouteUrl(UrlRouteContext routeContext) => "/Events";
+		public string? Link(string? routeName, object? values) => "/Events";
+	}
+
+	private static async Task SeedPracticeEventsAsync(ApplicationDbContext context, DateTime now, int count)
+	{
+		var academic = new Category { Name = "Academic" };
+		var social = new Category { Name = "Social" };
+		var organizer = new ApplicationUser { Id = "paging-organizer", DisplayName = "Learning Commons" };
+		context.Categories.AddRange(academic, social);
+		context.Users.Add(organizer);
+		await context.SaveChangesAsync();
+
+		for (var number = 1; number <= count; number++)
+		{
+			var start = now.Date.AddDays(1 + (number - 1) / 2).AddHours(14);
+			var category = number % 5 == 0 ? social : academic;
+			context.Events.Add(MakeEvent($"Workshop {number:00}", EventStatus.Published, start, category.Id,
+				organizer.Id, number == 1 ? "Library Annex" : "Learning Commons"));
+		}
+		await context.SaveChangesAsync();
+	}
+
+	[SqlServerFact]
+	public async Task Index_SearchAndCategory_IntersectWithinPublicEvents()
+	{
+		var clock = FixedClock();
+		var now = clock.GetLocalNow().DateTime;
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using (var arrange = database.CreateContext())
+		{
+			await SeedPracticeEventsAsync(arrange, now, 12);
+			var draftCategory = arrange.Categories.First();
+			arrange.Events.Add(MakeEvent("Workshop Draft", EventStatus.Draft, now.AddDays(2), draftCategory.Id, "paging-organizer"));
+			await arrange.SaveChangesAsync();
+		}
+
+		await using var verify = database.CreateContext();
+		var socialId = verify.Categories.Single(c => c.Name == "Social").Id;
+		var controller = CreateController(verify, clock);
+		var view = Assert.IsType<ViewResult>(await controller.Index("  workshop ", socialId, null, null));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Equal(new[] { "Workshop 05", "Workshop 10" }, model.Events.Select(e => e.Title));
+		Assert.Equal("  workshop ", model.Search);
+		Assert.Equal(socialId, model.CategoryId);
+		Assert.Equal(2, model.TotalCount);
+	}
+
+	[SqlServerTheory]
+	[InlineData(10, 3)]
+	[InlineData(25, 2)]
+	[InlineData(50, 1)]
+	public async Task Index_PermittedPageSizes_ReturnBoundedPage(int pageSize, int expectedTotalPages)
+	{
+		var clock = FixedClock();
+		var now = clock.GetLocalNow().DateTime;
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using (var arrange = database.CreateContext())
+		{
+			await SeedPracticeEventsAsync(arrange, now, 27);
+		}
+
+		await using var verify = database.CreateContext();
+		var controller = CreateController(verify, clock, $"?pageSize={pageSize}");
+		var view = Assert.IsType<ViewResult>(await controller.Index(null, null, 1, pageSize));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Equal(pageSize, model.PageSize);
+		Assert.Equal(Math.Min(pageSize, 27), model.Events.Count);
+		Assert.Equal(27, model.TotalCount);
+		Assert.Equal(expectedTotalPages, model.TotalPages);
+		Assert.Equal("Workshop 01", model.Events[0].Title);
+	}
+
+	[SqlServerTheory]
+	[InlineData("?pageSize=1", 1)]
+	[InlineData("?pageSize=0", 0)]
+	[InlineData("?pageSize=-10", -10)]
+	[InlineData("?pageSize=abc", null)]
+	public async Task Index_InvalidPageSize_Returns400WithErrorView(string query, int? boundValue)
+	{
+		var clock = FixedClock();
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using var context = database.CreateContext();
+		var controller = CreateController(context, clock, query);
+
+		var view = Assert.IsType<ViewResult>(await controller.Index(null, null, null, boundValue));
+		Assert.Equal("BadRequest", view.ViewName);
+		Assert.Equal(StatusCodes.Status400BadRequest, controller.Response.StatusCode);
+		var model = Assert.IsType<ErrorPageViewModel>(view.Model);
+		Assert.Equal("/Events", model.ReturnUrl);
+	}
+
+	[SqlServerTheory]
+	[InlineData(null, 1)]
+	[InlineData(0, 1)]
+	[InlineData(-3, 1)]
+	[InlineData(99, 3)]
+	public async Task Index_PageNumbersNormalizeAgainstFilteredTotal(int? requestedPage, int expectedPage)
+	{
+		var clock = FixedClock();
+		var now = clock.GetLocalNow().DateTime;
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using (var arrange = database.CreateContext())
+		{
+			await SeedPracticeEventsAsync(arrange, now, 27);
+		}
+
+		await using var verify = database.CreateContext();
+		var controller = CreateController(verify, clock);
+		var view = Assert.IsType<ViewResult>(await controller.Index(null, null, requestedPage, null));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Equal(expectedPage, model.CurrentPage);
+		Assert.Equal(3, model.TotalPages);
+		Assert.Equal(expectedPage == 3 ? 7 : 10, model.Events.Count);
+	}
+
+	[SqlServerFact]
+	public async Task Index_ZeroMatches_ReturnsEmptyModelWithPageOne()
+	{
+		var clock = FixedClock();
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using var context = database.CreateContext();
+		var controller = CreateController(context, clock);
+		var view = Assert.IsType<ViewResult>(await controller.Index("nothing-matches", null, 5, null));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		Assert.Empty(model.Events);
+		Assert.Equal(0, model.TotalCount);
+		Assert.Equal(0, model.TotalPages);
+		Assert.Equal(1, model.CurrentPage);
 	}
 
 	[SqlServerFact]
@@ -76,9 +230,10 @@ public class EventsControllerTests
 		}
 
 		await using var verify = database.CreateContext();
-		var controller = new EventsController(NullLogger<EventsController>.Instance, verify, clock);
-		var view = Assert.IsType<ViewResult>(await controller.Index());
-		var events = Assert.IsType<List<Event>>(view.Model);
+		var controller = CreateController(verify, clock);
+		var view = Assert.IsType<ViewResult>(await controller.Index(null, null, null, null));
+		var model = Assert.IsType<EventSearchViewModel>(view.Model);
+		var events = model.Events;
 
 		var expectedTiedOrder = new[] { (Id: sameTimeAId, Title: "Same-Time A"),
 			(Id: sameTimeBId, Title: "Same-Time B") }.OrderBy(item => item.Id).ToArray();

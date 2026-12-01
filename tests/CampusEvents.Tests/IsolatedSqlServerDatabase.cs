@@ -22,6 +22,18 @@ public sealed class SqlServerFactAttribute : FactAttribute
 	}
 }
 
+public sealed class SqlServerTheoryAttribute : TheoryAttribute
+{
+	public SqlServerTheoryAttribute()
+	{
+		if (!IsolatedSqlServerDatabase.IsConfigured)
+		{
+			Skip = "SQL Server not available: set CEMS_TEST_SQLSERVER (master catalog connection string) " +
+				"or run on Windows with LocalDB.";
+		}
+	}
+}
+
 /// <summary>
 /// Each test owns a GUID-named SQL Server database, created from real migrations.
 /// LocalDB is the default; an explicit environment override can target an authorized test server.

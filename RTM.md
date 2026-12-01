@@ -26,3 +26,13 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | NFR-SEC-004–005 / NFR-ACC-002–003 / NFR-COM-002 | User Secrets, 404 view, semantic HTML, responsive CSS | Manual checks pending | PARTIAL | |
 | NFR-PER-001–002 | Composed public query | Generated SQL | PARTIAL | Result set unbounded until Lesson 03 |
 | AC-001 / AC-005 / AC-008–011 / AC-013 | Models, migrations, tests, README | `dotnet build` ok; tests skipped without SQL Server | PARTIAL | |
+
+## Lesson 03
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-001; FR-SRH-005/006 (search, Category filter) | `EventsController.Index`, `EventSearchViewModel`, `Views/Events/Index.cshtml` | `Index_SearchAndCategory_IntersectWithinPublicEvents` (SQL Server) | IMPLEMENTED—UNVERIFIED | Eligibility applied before optional predicates |
+| FR-SRH-007 / SRS §11 (pagination) | `Skip/Take` after `CountAsync`, page normalization | `Index_PermittedPageSizes_*`, `Index_PageNumbersNormalizeAgainstFilteredTotal`, `Index_ZeroMatches_*` | IMPLEMENTED—UNVERIFIED | Sizes 10/25/50, default 10 |
+| Invalid page size → HTTP 400 | `BadRequest.cshtml`, `ErrorPageViewModel` | `Index_InvalidPageSize_Returns400WithErrorView` | IMPLEMENTED—UNVERIFIED | |
+| NFR-PER-001–002 | Count + bounded page in SQL | Generated SQL | PARTIAL | |
+| NFR-ACC-002–003 / NFR-COM-002 | Labels, nav landmark, responsive CSS | Manual checks pending | PARTIAL | |
