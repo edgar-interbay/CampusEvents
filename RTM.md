@@ -56,3 +56,13 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | BR-EVT-001/003/004 (validation) | `EventInputModel`, `ValidateCategoryAsync`, DB constraints | `Organizer_Create_RejectsEndBeforeStart_WithoutPersisting` | IMPLEMENTED—UNVERIFIED | |
 | UC-005 (edit Draft, ownership) | `Edit` GET/POST re-query by id + owner + Draft | `Organizer_Edit_OtherOrganizersDraft_Returns404` | IMPLEMENTED—UNVERIFIED | 404, not 403, to avoid disclosure |
 | NFR-SEC (CSRF, role boundary) | `[Authorize(Roles)]`, `[ValidateAntiForgeryToken]` | Same tests | IMPLEMENTED—UNVERIFIED | |
+
+## Lesson 06
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-005 (publish Draft) | `EventsController.Publish` (owner + Draft + future start) | `Publish_FutureOwnedDraft_BecomesPublished_AndPastDraftIsRefused` | IMPLEMENTED—UNVERIFIED | POST + antiforgery |
+| UC-005 (cancel Published) | `EventsController.Cancel` | `Cancel_PublishedFutureEvent_*`, `Cancel_AlreadyStartedEvent_*` | IMPLEMENTED—UNVERIFIED | Record retained |
+| FR-SRH-008 (Cancelled direct link) | `Details` allows Published or Cancelled; cancelled notice | `Cancel_PublishedFutureEvent_KeepsRecord_AndDetailsShowsCancelled` | IMPLEMENTED—UNVERIFIED | Catalog still excludes Cancelled |
+| UC-005 (delete Draft) | `Delete` GET confirmation, `DeleteConfirmed` POST | `DeleteConfirmed_RemovesDraft_ButPreservesPublished_AndGetIs405` | PARTIAL | Zero-registration guard added in Lesson 07 |
+| UC-005 (edit Draft/Published) | `Edit` accepts Draft or Published, refuses Cancelled | Manual | IMPLEMENTED—UNVERIFIED | |
