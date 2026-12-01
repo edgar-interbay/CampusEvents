@@ -125,6 +125,15 @@ if (app.Environment.IsDevelopment())
 	await DbInitializer.SeedAsync(context, services.GetRequiredService<TimeProvider>());
 	await IdentitySeedData.SeedAsync(services, builder.Configuration);
 }
+else if (!app.Environment.IsEnvironment("Testing"))
+{
+	// Hosted environments: ensure roles exist and optionally create the first Administrator
+	// from protected host settings (see Data/ProductionBootstrap.cs). Schema migrations are
+	// applied separately by the migration principal, never by the running app.
+	using var scope = app.Services.CreateScope();
+	var bootstrapLogger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("ProductionBootstrap");
+	await ProductionBootstrap.RunAsync(scope.ServiceProvider, builder.Configuration, bootstrapLogger);
+}
 
 app.Run();
 

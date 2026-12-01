@@ -2,16 +2,16 @@
 
 Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application with ASP.NET Core Identity, EF Core, SQL Server, project-owned CSS, and an xUnit test project.
 
-**Deployed URL:** _to be added after the Lesson 10 deployment_
+**Deployed URL:** _not deployed yet. Replace with `https://<app-name>.azurewebsites.net` after following [docs/Azure-Deployment.md](docs/Azure-Deployment.md)._
 
 ## Repository layout
 
 - `CampusEvents.slnx`: solution file
 - `src/CampusEvents/`: MVC application (controllers, services, views, EF Core migrations)
 - `tests/CampusEvents.Tests/`: relational and authenticated HTTP tests
-- `.github/workflows/`: CI (`cems-ci.yml`) and CD workflows
+- `.github/workflows/`: CI (`cems-ci.yml`) and CD (`cems-deploy-azure.yml`) workflows
 - `RTM.md`: requirements traceability matrix with the evidence actually observed
-- `docs/`: [Production readiness](docs/Production-Readiness.md), [Deployment SOP](docs/Operations-SOP.md), [Recovery and incident response](docs/Recovery-and-Incident-Response.md)
+- `docs/`: [Azure deployment](docs/Azure-Deployment.md), [Production readiness](docs/Production-Readiness.md), [Deployment SOP](docs/Operations-SOP.md), [Recovery and incident response](docs/Recovery-and-Incident-Response.md)
 
 ## Prerequisites
 
@@ -68,6 +68,7 @@ Set these as protected host settings, not in source control:
 | `ConnectionStrings__DefaultConnection` | SQL Server connection (runtime principal) |
 | `Application__TimeZoneId` | Campus time zone used for Event start/eligibility (for example `America/Puerto_Rico`) |
 | `DataProtection__KeysPath` (optional) | Persistent folder for the cookie key ring |
+| `Bootstrap__AdministratorEmail` / `Bootstrap__AdministratorPassword` | Temporary: create the first Administrator, then delete both |
 
 Schema changes use reviewed EF Core migrations. See the [Deployment SOP](docs/Operations-SOP.md).
 
@@ -94,3 +95,8 @@ Schema changes use reviewed EF Core migrations. See the [Deployment SOP](docs/Op
 ## Continuous integration
 
 `.github/workflows/cems-ci.yml` restores, builds in Release, runs the full test suite against a SQL Server container, publishes, and uploads a Release ZIP with its SHA-256 in the run summary.
+
+## Continuous deployment
+
+`.github/workflows/cems-deploy-azure.yml` runs on every push to `main` and from the Actions tab. It calls the CI workflow, then (only if CI passed and `AZURE_WEBAPP_NAME` is configured) downloads that run's Release ZIP, checks its SHA-256, signs in to Azure with OpenID Connect, deploys to App Service, and requests `/Events` on the live URL. It never runs database migrations. Setup steps are in [docs/Azure-Deployment.md](docs/Azure-Deployment.md).
+

@@ -68,3 +68,7 @@ Privileged actions write a structured entry: `Security action {Action} by {Actor
 | Participant information | Data/privacy owner | Data inventory | Retention pending |
 | Database recovery | DBA/backup operator | `docs/Recovery-and-Incident-Response.md` | RPO/RTO pending; no restore has been rehearsed |
 | Incident response | Security/operations owner | Playbook | Contacts pending |
+
+## Hosted Administrator bootstrap (Lesson 10)
+
+Outside Development (and the `Testing` test host), startup ensures the Organizer and Administrator roles exist. If `Bootstrap:AdministratorEmail` and `Bootstrap:AdministratorPassword` are set as protected host settings, it creates that account (or adds the role to an existing one) and logs a warning with the user id only. There is no HTTP endpoint for this. The operator deletes both settings after the first successful sign-in. The runtime SQL user needs only `db_datareader` and `db_datawriter` for this.

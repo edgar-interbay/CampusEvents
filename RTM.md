@@ -102,3 +102,23 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | Security events | `OrganizerGrant`, `OrganizerRemoval`, `AdminEventCancel` log entries | Manual review | IMPLEMENTED—UNVERIFIED | |
 | Cookie hardening | `HttpOnly`, `SameSite=Lax`, `Secure` outside Development | Manual check on deployed host | PARTIAL | |
 | AC-010 / AC-013 (tests, setup docs) | `.github/workflows/cems-ci.yml`, README, `docs/*` | CI run result (pending first run) | PARTIAL | Record the workflow URL and SHA-256 after the first green run |
+
+## Lesson 10
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| CD (deploy tested artifact) | `.github/workflows/cems-deploy-azure.yml` (needs CI, checksum check, OIDC login, ZIP deploy, live `/Events` smoke test) | YAML parsed locally; not yet run | PARTIAL | Needs Azure resources, OIDC secrets, `AZURE_WEBAPP_NAME` |
+| Schema deployment | Idempotent migration script (`dotnet ef migrations script --idempotent`) applied by SQL admin; runtime user `db_datareader`/`db_datawriter` | Script generated locally: 10 tables, all migrations | IMPLEMENTED—UNVERIFIED | Never run by the web app or the pipeline |
+| Hosted Administrator bootstrap | `Data/ProductionBootstrap.cs` (roles always; first Administrator from temporary `Bootstrap:*` settings) | Builds; not run against a database | IMPLEMENTED—UNVERIFIED | No HTTP endpoint; operator deletes settings after first start |
+| AC-012 (deployed environment, end-to-end demo) | Azure App Service F1 + Azure SQL free offer, `docs/Azure-Deployment.md` | NOT EXECUTED | PARTIAL | Record live URL, deploy run URL, commit, and SHA-256 here |
+| UC-001 – UC-008 on deployed URL | All controllers above | NOT EXECUTED | PARTIAL | Run the demo checklist on the live URL, not `localhost` |
+
+## Evidence still to record
+
+| Evidence | Value |
+| --- | --- |
+| First green CI run URL / commit / test counts | Pending |
+| Release ZIP SHA-256 | Pending |
+| CD run URL / deployed commit | Pending |
+| Live URL | Pending |
+| Local SQL-backed test run (Windows LocalDB) | Pending. On macOS without SQL Server, 42 SQL tests were skipped; the 3 non-SQL tests passed |

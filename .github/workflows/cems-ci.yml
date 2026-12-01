@@ -7,8 +7,6 @@ name: CEMS CI
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
   workflow_call:
 
@@ -78,6 +76,7 @@ jobs:
         run: |
           (cd publish && zip -qr ../cems-release.zip .)
           DIGEST=$(sha256sum cems-release.zip | cut -d' ' -f1)
+          echo "$DIGEST" > cems-release.sha256
           echo "Build commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "Release ZIP SHA-256: $DIGEST" >> "$GITHUB_STEP_SUMMARY"
           echo "Release ZIP SHA-256: $DIGEST"
@@ -85,7 +84,9 @@ jobs:
       - name: Upload Release artifact
         uses: actions/upload-artifact@v7
         with:
-          name: cems-release
-          path: cems-release.zip
+          name: cems-release-${{ github.sha }}
+          path: |
+            cems-release.zip
+            cems-release.sha256
           if-no-files-found: error
           retention-days: 14
