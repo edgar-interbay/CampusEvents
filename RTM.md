@@ -66,3 +66,15 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | FR-SRH-008 (Cancelled direct link) | `Details` allows Published or Cancelled; cancelled notice | `Cancel_PublishedFutureEvent_KeepsRecord_AndDetailsShowsCancelled` | IMPLEMENTED—UNVERIFIED | Catalog still excludes Cancelled |
 | UC-005 (delete Draft) | `Delete` GET confirmation, `DeleteConfirmed` POST | `DeleteConfirmed_RemovesDraft_ButPreservesPublished_AndGetIs405` | PARTIAL | Zero-registration guard added in Lesson 07 |
 | UC-005 (edit Draft/Published) | `Edit` accepts Draft or Published, refuses Cancelled | Manual | IMPLEMENTED—UNVERIFIED | |
+
+## Lesson 07
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-003 (register as Participant) | `RegistrationsController.Register`, `RegistrationService.TryRegisterAsync`, Details Register form | `TryRegister_Eligible_Succeeds_*`, `TryRegister_IneligibleEvent_IsUnavailable` | IMPLEMENTED—UNVERIFIED | Transactional, `UPDLOCK, HOLDLOCK` on Event row |
+| BR duplicate registration | Service duplicate check + unique index `(UserId, EventId)` | `TryRegister_Eligible_Succeeds_ThenDuplicateIsRejectedWithoutNewRow`, `Database_UniqueIndex_RejectsDuplicateUserEventPair` | IMPLEMENTED—UNVERIFIED | Defense in depth |
+| Capacity / NFR-REL (last seat) | Event-row lock inside transaction | `TryRegister_FullEvent_IsRejected`, `TryRegister_TwoCompetitorsForLastSeat_ExactlyOneSucceeds` | IMPLEMENTED—UNVERIFIED | |
+| FR-SRH-004 (availability) | `EventDetailsViewModel`, Details view | `Details_PublishedEvent_ReturnsEventWithCategoryAndOrganizer` | IMPLEMENTED—UNVERIFIED | Count derived from Registration rows |
+| UC-004 (list/cancel own registration) | `Mine`, `Cancel` (owner + before start) | Manual | IMPLEMENTED—UNVERIFIED | Foreign ID → 404 |
+| UC-005/006 dependent rules | `DeleteConfirmed` refuses with registrations; `Edit` capacity floor | Manual | IMPLEMENTED—UNVERIFIED | Same lock discipline |
+| Migration `AddParticipantRegistrations` | `src/CampusEvents/Migrations` | Reviewed | IMPLEMENTED—UNVERIFIED | |

@@ -312,10 +312,12 @@ public class EventsControllerTests
 			ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
 		};
 		var view = Assert.IsType<ViewResult>(await controller.Details(eventId));
-		var model = Assert.IsType<Event>(view.Model);
-		Assert.Equal(eventId, model.Id);
-		Assert.Equal("Career", model.Category.Name);
-		Assert.Equal("Career Office", model.Organizer.DisplayName);
+		var model = Assert.IsType<EventDetailsViewModel>(view.Model);
+		Assert.Equal(eventId, model.EventItem.Id);
+		Assert.Equal("Career", model.EventItem.Category.Name);
+		Assert.Equal("Career Office", model.EventItem.Organizer.DisplayName);
+		Assert.Equal(0, model.CurrentRegistrationCount);
+		Assert.Equal(model.EventItem.Capacity, model.RemainingCapacity);
 	}
 
 	[SqlServerFact]
