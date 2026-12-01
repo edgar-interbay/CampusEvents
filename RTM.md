@@ -36,3 +36,13 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | Invalid page size → HTTP 400 | `BadRequest.cshtml`, `ErrorPageViewModel` | `Index_InvalidPageSize_Returns400WithErrorView` | IMPLEMENTED—UNVERIFIED | |
 | NFR-PER-001–002 | Count + bounded page in SQL | Generated SQL | PARTIAL | |
 | NFR-ACC-002–003 / NFR-COM-002 | Labels, nav landmark, responsive CSS | Manual checks pending | PARTIAL | |
+
+## Lesson 04
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-002 (register, login, logout) | `AccountController`, Register/Login view models and views | `DuplicateRegistration_*`, `UnknownEmail_AndWrongPassword_*`, `Logout_RejectsMissingToken_*` (HTTP, SQL Server) | IMPLEMENTED—UNVERIFIED | ASP.NET Core Identity; 8+ chars with digit/upper/lower |
+| Protected access | `[Authorize]` on `ParticipantController`; cookie login path | `Anonymous_ParticipantRequest_RedirectsToLoginWithLocalReturnUrl`, `AuthenticatedParticipant_*` | IMPLEMENTED—UNVERIFIED | |
+| Roles (Organizer, Administrator) | `RoleNames`, `IdentitySeedData` | `OrganizerRole_AllowsTestOnlyProtectedEndpoint`, `AuthenticatedParticipant_RoleProtectedProbe_IsDenied` | IMPLEMENTED—UNVERIFIED | Dev seed from user secrets |
+| NFR-SEC (open redirect, CSRF) | `Url.IsLocalUrl`, `[ValidateAntiForgeryToken]` | `ExternalReturnUrl_FallsBackToLocalEventsPage` | IMPLEMENTED—UNVERIFIED | |
+| Migration `AddIdentityAuthentication` | `src/CampusEvents/Migrations` | Reviewed Up/Down; keeps `AspNetUsers.Id` | IMPLEMENTED—UNVERIFIED | Not applied to a database locally |

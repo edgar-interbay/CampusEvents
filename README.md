@@ -51,3 +51,16 @@ dotnet ef database update --project src/CampusEvents --startup-project src/Campu
 In Development the app seeds sample Categories, an Organizer, and five Events on startup.
 
 SQL Server-backed tests create and drop their own GUID-named databases. On Windows they use `(localdb)\MSSQLLocalDB`. Elsewhere set `CEMS_TEST_SQLSERVER` to a `Database=master` connection string; otherwise those tests are reported as skipped.
+
+## Accounts and roles (Lesson 04)
+
+Authentication uses ASP.NET Core Identity. In Development the app seeds two classroom accounts from User Secrets (never commit these):
+
+```cmd
+dotnet user-secrets set "SeedAccounts:Administrator:Email" "admin@campus.local" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Password" "<strong password>" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Email" "organizer@campus.local" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Password" "<strong password>" --project src/CampusEvents
+```
+
+Anyone who registers is a Participant. Organizer and Administrator are Identity roles.
