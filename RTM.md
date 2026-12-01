@@ -78,3 +78,14 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | UC-004 (list/cancel own registration) | `Mine`, `Cancel` (owner + before start) | Manual | IMPLEMENTED—UNVERIFIED | Foreign ID → 404 |
 | UC-005/006 dependent rules | `DeleteConfirmed` refuses with registrations; `Edit` capacity floor | Manual | IMPLEMENTED—UNVERIFIED | Same lock discipline |
 | Migration `AddParticipantRegistrations` | `src/CampusEvents/Migrations` | Reviewed | IMPLEMENTED—UNVERIFIED | |
+
+## Lesson 08
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-006 (Organizer views registrations) | `EventsController.Registrations`, `Registrations.cshtml` | `OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced` | IMPLEMENTED—UNVERIFIED | Foreign ID → 404; dual-role exception |
+| UC-008 (Administrator Event list, cancel) | `AdminController.Events/CancelEvent` | `AdminCancel_*`, `AdminEvents_InvalidPageSize_Returns400_AndLastPageClamps`, `AdminRoutes_RequireAdministrator` | IMPLEMENTED—UNVERIFIED | Paged 10/25/50, owner retained |
+| UC-007 (Organizer membership) | `AdminUsersController` | `OrganizerRole_GrantAndRemoveChangeMembershipOnly` | IMPLEMENTED—UNVERIFIED | Only Organizer role changes |
+| UC-007 / BR-CAT-001 (Category CRUD, case-insensitive unique) | `AdminCategoriesController`, collation + unique index migration `EnforceCategoryNameUniqueness` | `Categories_CaseVariantNamesConflict`, `CategoryDatabase_UniqueIndexRejectsCaseVariants` | IMPLEMENTED—UNVERIFIED | Closes Lesson 02 DEFERRED row |
+| BR-CAT-002 (protect referenced Category) | `DeleteConfirmed` pre-check + FK restrict | `CategoryDelete_ReferencedRefusedAndUnusedSucceeds` | IMPLEMENTED—UNVERIFIED | |
+| FR-SRH-008 | Details allows Cancelled (Lesson 06) | `Cancel_PublishedFutureEvent_KeepsRecord_AndDetailsShowsCancelled` | IMPLEMENTED—UNVERIFIED | Closes Lesson 02 DEFERRED row |
