@@ -19,10 +19,10 @@ namespace CampusEvents.Tests;
 
 public class AuthenticationHttpTests
 {
-	private const string ParticipantEmail = "student@example.test";
-	private const string ParticipantPassword = "CampusTestPassword1!";
+	internal const string ParticipantEmail = "student@example.test";
+	internal const string ParticipantPassword = "CampusTestPassword1!";
 
-	private static FakeTimeProvider FixedClock()
+	internal static FakeTimeProvider FixedClock()
 	{
 		var clock = new FakeTimeProvider(new DateTimeOffset(2026, 4, 15, 16, 0, 0, TimeSpan.Zero));
 		clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone(
@@ -31,7 +31,7 @@ public class AuthenticationHttpTests
 		return clock;
 	}
 
-	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock)
+	internal static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock)
 	{
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
@@ -67,7 +67,7 @@ public class AuthenticationHttpTests
 		});
 	}
 
-	private static HttpClient CreateBrowserClient(WebApplicationFactory<Program> host)
+	internal static HttpClient CreateBrowserClient(WebApplicationFactory<Program> host)
 	{
 		return host.CreateClient(new WebApplicationFactoryClientOptions
 		{
@@ -77,7 +77,7 @@ public class AuthenticationHttpTests
 		});
 	}
 
-	private static Uri RedirectLocation(HttpResponseMessage response)
+	internal static Uri RedirectLocation(HttpResponseMessage response)
 	{
 		Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 		var location = Assert.IsType<Uri>(response.Headers.Location);
@@ -87,7 +87,7 @@ public class AuthenticationHttpTests
 		return destination;
 	}
 
-	private static async Task CreateParticipantAsync(WebApplicationFactory<Program> host)
+	internal static async Task CreateParticipantAsync(WebApplicationFactory<Program> host)
 	{
 		using var scope = host.Services.CreateScope();
 		var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -101,7 +101,7 @@ public class AuthenticationHttpTests
 		Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
 	}
 
-	private static async Task SignInThroughLoginFormAsync(HttpClient browser)
+	internal static async Task SignInThroughLoginFormAsync(HttpClient browser)
 	{
 		// Read the rendered login form and use its antiforgery token.
 		var token = await AntiforgeryTokenAsync(browser, "/Account/Login");
@@ -121,7 +121,7 @@ public class AuthenticationHttpTests
 		Assert.Contains(".AspNetCore.Identity.Application", string.Join(";", cookies!));
 	}
 
-	private static async Task<string> AntiforgeryTokenAsync(HttpClient browser, string getPath)
+	internal static async Task<string> AntiforgeryTokenAsync(HttpClient browser, string getPath)
 	{
 		var page = await browser.GetAsync(getPath);
 		Assert.Equal(HttpStatusCode.OK, page.StatusCode);

@@ -46,3 +46,13 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | Roles (Organizer, Administrator) | `RoleNames`, `IdentitySeedData` | `OrganizerRole_AllowsTestOnlyProtectedEndpoint`, `AuthenticatedParticipant_RoleProtectedProbe_IsDenied` | IMPLEMENTED—UNVERIFIED | Dev seed from user secrets |
 | NFR-SEC (open redirect, CSRF) | `Url.IsLocalUrl`, `[ValidateAntiForgeryToken]` | `ExternalReturnUrl_FallsBackToLocalEventsPage` | IMPLEMENTED—UNVERIFIED | |
 | Migration `AddIdentityAuthentication` | `src/CampusEvents/Migrations` | Reviewed Up/Down; keeps `AspNetUsers.Id` | IMPLEMENTED—UNVERIFIED | Not applied to a database locally |
+
+## Lesson 05
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-005 / FR-EVT-005 (owned Event list) | `EventsController.Manage`, `Views/Events/Manage.cshtml` | `Participant_CannotOpenOrganizerManagePage` | IMPLEMENTED—UNVERIFIED | Query scoped by `OrganizerId` |
+| UC-005 (create Draft) | `Create` GET/POST, `EventInputModel` | `Organizer_Create_PersistsDraftOwnedByCurrentOrganizer` (over-posting ignored) | IMPLEMENTED—UNVERIFIED | Owner, status, CreatedAt are server-assigned |
+| BR-EVT-001/003/004 (validation) | `EventInputModel`, `ValidateCategoryAsync`, DB constraints | `Organizer_Create_RejectsEndBeforeStart_WithoutPersisting` | IMPLEMENTED—UNVERIFIED | |
+| UC-005 (edit Draft, ownership) | `Edit` GET/POST re-query by id + owner + Draft | `Organizer_Edit_OtherOrganizersDraft_Returns404` | IMPLEMENTED—UNVERIFIED | 404, not 403, to avoid disclosure |
+| NFR-SEC (CSRF, role boundary) | `[Authorize(Roles)]`, `[ValidateAntiForgeryToken]` | Same tests | IMPLEMENTED—UNVERIFIED | |
