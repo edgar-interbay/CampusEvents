@@ -481,3 +481,9 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 .DS_Store
+
+# Release output
+artifacts/
+publish/
+test-results/
+*.zip

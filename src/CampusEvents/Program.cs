@@ -1,13 +1,20 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+// The application's wall-clock zone comes from configuration (Application:TimeZoneId); unset = host zone.
+builder.Services.AddSingleton<TimeProvider>(
+	ConfiguredTimeZoneTimeProvider.Create(builder.Configuration["Application:TimeZoneId"]));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
 	?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
@@ -30,11 +37,69 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
 	options.LoginPath = "/Account/Login";
 	options.AccessDeniedPath = "/Account/AccessDenied";
+	options.Cookie.HttpOnly = true;
+	options.Cookie.SameSite = SameSiteMode.Lax;
+	options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+		? CookieSecurePolicy.SameAsRequest
+		: CookieSecurePolicy.Always;
+	options.ExpireTimeSpan = TimeSpan.FromHours(8);
+	options.SlidingExpiration = true;
+});
+
+// Persist the Data Protection key ring when a protected location is configured, so sessions survive restarts.
+var keyRingPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keyRingPath))
+{
+	builder.Services.AddDataProtection()
+		.SetApplicationName("CampusEvents")
+		.PersistKeysToFileSystem(new DirectoryInfo(keyRingPath));
+}
+
+// Bounded abuse prevention for the public account forms. Lab values; operators tune them.
+builder.Services.AddRateLimiter(options =>
+{
+	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+	options.AddPolicy("account-post", context =>
+		RateLimitPartition.GetFixedWindowLimiter(
+			partitionKey: $"{context.Request.Path.Value?.ToLowerInvariant()}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+			factory: _ => new FixedWindowRateLimiterOptions
+			{
+				PermitLimit = 5,
+				Window = TimeSpan.FromMinutes(1),
+				QueueLimit = 0,
+				AutoReplenishment = true
+			}));
+
+	options.OnRejected = async (context, cancellationToken) =>
+	{
+		context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+		if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+		{
+			context.HttpContext.Response.Headers["Retry-After"] =
+				Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+		}
+		await context.HttpContext.Response.WriteAsync(
+			"Too many attempts. Please try again later.", cancellationToken);
+	};
+});
+
+// Metadata-only HTTP logging: no headers, cookies, query strings, or bodies.
+builder.Services.AddHttpLogging(options =>
+{
+	options.LoggingFields =
+		HttpLoggingFields.RequestMethod |
+		HttpLoggingFields.RequestPath |
+		HttpLoggingFields.ResponseStatusCode |
+		HttpLoggingFields.Duration;
+	options.CombineLogs = true;
 });
 
 builder.Services.AddScoped<RegistrationService>();
 
 var app = builder.Build();
+
+app.UseHttpLogging();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -45,6 +110,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

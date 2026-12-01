@@ -89,3 +89,16 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | UC-007 / BR-CAT-001 (Category CRUD, case-insensitive unique) | `AdminCategoriesController`, collation + unique index migration `EnforceCategoryNameUniqueness` | `Categories_CaseVariantNamesConflict`, `CategoryDatabase_UniqueIndexRejectsCaseVariants` | IMPLEMENTED—UNVERIFIED | Closes Lesson 02 DEFERRED row |
 | BR-CAT-002 (protect referenced Category) | `DeleteConfirmed` pre-check + FK restrict | `CategoryDelete_ReferencedRefusedAndUnusedSucceeds` | IMPLEMENTED—UNVERIFIED | |
 | FR-SRH-008 | Details allows Cancelled (Lesson 06) | `Cancel_PublishedFutureEvent_KeepsRecord_AndDetailsShowsCancelled` | IMPLEMENTED—UNVERIFIED | Closes Lesson 02 DEFERRED row |
+
+## Lesson 09
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| NFR-SEC-005 (safe unexpected errors) | `UseExceptionHandler`, `HomeController.Error` (500), generic `Error.cshtml` | `UnexpectedFault_ReturnsGeneric500_WithoutLeakingDetails_AndLogsAreMetadataOnly` | IMPLEMENTED—UNVERIFIED | |
+| Abuse prevention | `account-post` rate limiter on Login/Register POST | `AccountPost_ExceedingBudget_Returns429_AndRejectedCreateDoesNotPersist` | IMPLEMENTED—UNVERIFIED | Lockout decision pending (see Production-Readiness) |
+| HTTP logging (OPS-HTTP-LOG) | `AddHttpLogging` metadata fields only | Same fault test checks the captured log | IMPLEMENTED—UNVERIFIED | Sink/retention pending |
+| NFR-REL-001–003 (concurrency) | `EventWriteLock`; Publish, Cancel, Admin cancel, Register, Participant cancel, Edit, Delete share one lock protocol | `TryRegister_TwoCompetitorsForLastSeat_ExactlyOneSucceeds`; lifecycle tests | IMPLEMENTED—UNVERIFIED | Bonus scenario "Concurrent Last Seat" |
+| Time policy | `ConfiguredTimeZoneTimeProvider` (`Application:TimeZoneId`) | `ConfiguredTimeZoneTimeProviderTests` (3 tests executed locally, passed) | PARTIAL | Zone choice is **BLOCKED—POLICY UNDECIDED** until the policy owner approves it |
+| Security events | `OrganizerGrant`, `OrganizerRemoval`, `AdminEventCancel` log entries | Manual review | IMPLEMENTED—UNVERIFIED | |
+| Cookie hardening | `HttpOnly`, `SameSite=Lax`, `Secure` outside Development | Manual check on deployed host | PARTIAL | |
+| AC-010 / AC-013 (tests, setup docs) | `.github/workflows/cems-ci.yml`, README, `docs/*` | CI run result (pending first run) | PARTIAL | Record the workflow URL and SHA-256 after the first green run |

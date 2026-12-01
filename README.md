@@ -1,66 +1,96 @@
 # Campus Events Management System (CEMS)
 
-Course Project #1 — server-rendered ASP.NET Core MVC application.
+Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application with ASP.NET Core Identity, EF Core, SQL Server, project-owned CSS, and an xUnit test project.
+
+**Deployed URL:** _to be added after the Lesson 10 deployment_
+
+## Repository layout
+
+- `CampusEvents.slnx`: solution file
+- `src/CampusEvents/`: MVC application (controllers, services, views, EF Core migrations)
+- `tests/CampusEvents.Tests/`: relational and authenticated HTTP tests
+- `.github/workflows/`: CI (`cems-ci.yml`) and CD workflows
+- `RTM.md`: requirements traceability matrix with the evidence actually observed
+- `docs/`: [Production readiness](docs/Production-Readiness.md), [Deployment SOP](docs/Operations-SOP.md), [Recovery and incident response](docs/Recovery-and-Incident-Response.md)
 
 ## Prerequisites
 
-- .NET 10.x SDK
+- .NET 10 SDK (`dotnet --version`; the projects target `net10.0`, EF Core 10.0.13)
+- A SQL Server instance you may create databases on. Windows can use LocalDB. macOS and Linux need a reachable SQL Server (for example a container).
+- `dotnet tool restore` installs `dotnet-ef` 10.0.13 from `dotnet-tools.json`.
 
-## Run from the solution folder
+## Clone, restore, build, test
 
-```cmd
+```bash
+git clone <repository url>
+cd <repository folder>
+dotnet restore
 dotnet build
 dotnet test
-dotnet run --project src/CampusEvents
 ```
 
-If you want to use HTTPS run:
+SQL Server-backed tests create and drop their own GUID-named databases. On Windows they use `(localdb)\MSSQLLocalDB`. Elsewhere set `CEMS_TEST_SQLSERVER` to a connection string whose `Database` is `master`, for example:
 
-```cmd
-dotnet dev-certs https --trust
+```bash
+export CEMS_TEST_SQLSERVER='Server=localhost,1433;Database=master;User Id=sa;Password=<password>;TrustServerCertificate=True'
+dotnet test
 ```
 
-once, from then on only this:
+Without it those tests are reported as **skipped**, not passed. CI always runs them against a SQL Server container.
 
-```cmd
-dotnet run --project src/CampusEvents --launch-profile https
-```
+## Run in Development
 
-If dependency restore reports a vulnerability, inspect the package advisory. Update the affected direct dependency to a compatible patched version, then rebuild and retest.
+Keep all secrets in User Secrets. Never commit them.
 
-```cmd
-dotnet package update --vulnerable --project src/CampusEvents
-```
-
-Open the URL printed by the application and select Events.
-
-## Current scope
-
-The application serves Home, Privacy, and Events pages through MVC, with shared navigation, project-owned CSS, and a controller-provided event title. It also includes an xUnit test project.
-
-## Database (Lesson 02)
-
-CEMS uses SQL Server through EF Core. Provide the Development connection with User Secrets (never commit it):
-
-```cmd
+```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<your SQL Server connection string>" --project src/CampusEvents
-dotnet tool restore
-dotnet ef database update --project src/CampusEvents --startup-project src/CampusEvents -- --environment Development
-```
-
-In Development the app seeds sample Categories, an Organizer, and five Events on startup.
-
-SQL Server-backed tests create and drop their own GUID-named databases. On Windows they use `(localdb)\MSSQLLocalDB`. Elsewhere set `CEMS_TEST_SQLSERVER` to a `Database=master` connection string; otherwise those tests are reported as skipped.
-
-## Accounts and roles (Lesson 04)
-
-Authentication uses ASP.NET Core Identity. In Development the app seeds two classroom accounts from User Secrets (never commit these):
-
-```cmd
 dotnet user-secrets set "SeedAccounts:Administrator:Email" "admin@campus.local" --project src/CampusEvents
 dotnet user-secrets set "SeedAccounts:Administrator:Password" "<strong password>" --project src/CampusEvents
 dotnet user-secrets set "SeedAccounts:Organizer:Email" "organizer@campus.local" --project src/CampusEvents
 dotnet user-secrets set "SeedAccounts:Organizer:Password" "<strong password>" --project src/CampusEvents
+
+dotnet tool restore
+dotnet ef database update --project src/CampusEvents --startup-project src/CampusEvents -- --environment Development
+dotnet run --project src/CampusEvents --launch-profile https
 ```
 
-Anyone who registers is a Participant. Organizer and Administrator are Identity roles.
+In Development the app seeds sample Categories, five Events, and the two classroom accounts (Organizer id `seed-organizer-001`, Administrator id `seed-administrator-001`). Anyone who registers is a Participant. Organizer and Administrator are Identity roles.
+
+If you want HTTPS locally, run `dotnet dev-certs https --trust` once.
+
+## Production configuration
+
+Set these as protected host settings, not in source control:
+
+| Setting | Purpose |
+| --- | --- |
+| `ASPNETCORE_ENVIRONMENT=Production` | Generic error page, HSTS, no seed accounts |
+| `ConnectionStrings__DefaultConnection` | SQL Server connection (runtime principal) |
+| `Application__TimeZoneId` | Campus time zone used for Event start/eligibility (for example `America/Puerto_Rico`) |
+| `DataProtection__KeysPath` (optional) | Persistent folder for the cookie key ring |
+
+Schema changes use reviewed EF Core migrations. See the [Deployment SOP](docs/Operations-SOP.md).
+
+## Features by use case
+
+| Use case | Where |
+| --- | --- |
+| UC-001 Browse, search, filter, page, details | `/Events`, `/Events/Details/{id}` |
+| UC-002 Register, log in, protected pages, log out | `/Account/*`, `/Participant` |
+| UC-003 Register for an Event | Details page > Register |
+| UC-004 My Registrations, cancel | `/Registrations/Mine` |
+| UC-005 Organizer Event management | `/Events/Manage` (create, edit, publish, cancel, delete Draft) |
+| UC-006 Organizer registration roster | `/Events/Registrations/{id}` |
+| UC-007 Administrator roles and Categories | `/Admin`, `/AdminUsers`, `/AdminCategories` |
+| UC-008 Administrator Event oversight and cancel | `/Admin/Events` |
+
+## Quality and security notes
+
+- Server-side authorization on every protected action; anti-forgery tokens on every POST.
+- Event-row locking (`UPDLOCK, HOLDLOCK`) coordinates registration, cancellation, edit, publish, and delete. A unique `(UserId, EventId)` index backs the duplicate check.
+- Account forms are rate limited (HTTP 429). Unexpected errors show a generic page with a reference id.
+- HTTP logging records only method, path, status, and duration.
+
+## Continuous integration
+
+`.github/workflows/cems-ci.yml` restores, builds in Release, runs the full test suite against a SQL Server container, publishes, and uploads a Release ZIP with its SHA-256 in the run summary.
