@@ -2,7 +2,9 @@
 
 Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application with ASP.NET Core Identity, EF Core, SQL Server, project-owned CSS, and an xUnit test project.
 
-**Deployed URL:** _not deployed yet. Replace with `https://<app-name>.azurewebsites.net` after following [docs/Azure-Deployment.md](docs/Azure-Deployment.md)._
+**Deployed URL:** <https://cems-emalave-6j5q.azurewebsites.net>
+
+Hosting: Azure for Students. Windows App Service **Free F1** (Spain Central) and Azure SQL Database **free offer** with auto-pause (France Central). The two regions differ because the subscription's allowed regions offered the free database and the free web plan in different places. The first request after idle time can take several seconds while the free host and database wake up.
 
 ## Repository layout
 
