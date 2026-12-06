@@ -64,7 +64,7 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | UC-005 (publish Draft) | `EventsController.Publish` (owner + Draft + future start) | `Publish_FutureOwnedDraft_BecomesPublished_AndPastDraftIsRefused` | IMPLEMENTED—UNVERIFIED | POST + antiforgery |
 | UC-005 (cancel Published) | `EventsController.Cancel` | `Cancel_PublishedFutureEvent_*`, `Cancel_AlreadyStartedEvent_*` | IMPLEMENTED—UNVERIFIED | Record retained |
 | FR-SRH-008 (Cancelled direct link) | `Details` allows Published or Cancelled; cancelled notice | `Cancel_PublishedFutureEvent_KeepsRecord_AndDetailsShowsCancelled` | IMPLEMENTED—UNVERIFIED | Catalog still excludes Cancelled |
-| UC-005 (delete Draft) | `Delete` GET confirmation, `DeleteConfirmed` POST | `DeleteConfirmed_RemovesDraft_ButPreservesPublished_AndGetIs405` | PARTIAL | Zero-registration guard added in Lesson 07 |
+| UC-005 (delete Draft) | `Delete` GET confirmation, `DeleteConfirmed` POST; GET to `DeleteConfirmed` answers 405 with `Allow: POST` | `DeleteConfirmed_RemovesDraft_ButPreservesPublished_AndGetIs405` passed on SQL Server Express (Windows) | VERIFIED | Zero-registration guard added in Lesson 07 |
 | UC-005 (edit Draft/Published) | `Edit` accepts Draft or Published, refuses Cancelled | Manual | IMPLEMENTED—UNVERIFIED | |
 
 ## Lesson 07
@@ -121,4 +121,4 @@ Evidence below is only what was actually observed; SQL Server-backed tests are s
 | Release ZIP SHA-256 | Pending |
 | CD run URL / deployed commit | Pending |
 | Live URL | Pending |
-| Local SQL-backed test run (Windows LocalDB) | Pending. On macOS without SQL Server, 42 SQL tests were skipped; the 3 non-SQL tests passed |
+| Local SQL-backed test run (Windows) | 60 passed, 0 failed, 0 skipped against SQL Server 2022 Express (`localhost\SQLEXPRESS`, via `CEMS_TEST_SQLSERVER`). Two defects found and fixed in that run: GET `DeleteConfirmed` returned 404 instead of 405; the Organizer grant test did not create the Organizer role |

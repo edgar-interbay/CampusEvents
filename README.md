@@ -36,6 +36,8 @@ export CEMS_TEST_SQLSERVER='Server=localhost,1433;Database=master;User Id=sa;Pas
 dotnet test
 ```
 
+On Windows with SQL Server Express instead of LocalDB, set it the same way, for example `Server=localhost\SQLEXPRESS;Database=master;Integrated Security=True;TrustServerCertificate=True`.
+
 Without it those tests are reported as **skipped**, not passed. CI always runs them against a SQL Server container.
 
 ## Run in Development

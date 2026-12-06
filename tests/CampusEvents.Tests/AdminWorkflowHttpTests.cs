@@ -236,6 +236,11 @@ public class AdminWorkflowHttpTests
 		using var host = AuthenticationHttpTests.CreateHost(database, AuthenticationHttpTests.FixedClock());
 		var target = await AddUserAsync(host, "target@example.test");
 		await AddUserAsync(host, AdminEmail, RoleNames.Administrator);
+		using (var roleScope = host.Services.CreateScope())
+		{
+			// The Organizer role is created by startup bootstrap in real hosts; the Testing host skips it.
+			await EnsureRoleAsync(roleScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(), RoleNames.Organizer);
+		}
 		using var browser = AuthenticationHttpTests.CreateBrowserClient(host);
 		await SignInAsync(browser, AdminEmail);
 

@@ -442,6 +442,15 @@ public class EventsController : Controller
 		return View(eventItem);
 	}
 
+	// Deleting is POST-only; answer a GET to the same URL with 405 instead of a generic 404.
+	[HttpGet]
+	[ActionName(nameof(DeleteConfirmed))]
+	public IActionResult DeleteConfirmedMethodNotAllowed(int id)
+	{
+		Response.Headers.Allow = "POST";
+		return StatusCode(StatusCodes.Status405MethodNotAllowed);
+	}
+
 	[HttpPost]
 	[Authorize(Roles = RoleNames.Organizer)]
 	[ValidateAntiForgeryToken]
