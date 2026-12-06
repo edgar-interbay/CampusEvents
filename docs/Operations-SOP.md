@@ -24,12 +24,12 @@ Use this procedure for every release of CEMS. Record each step's outcome in the 
 
 | Field | Value |
 | --- | --- |
-| Release commit | (fill in) |
-| CI run URL | (fill in) |
-| Artifact SHA-256 | (fill in) |
-| Deployed URL | (fill in) |
-| Operator / date | (fill in) |
-| Smoke-test result | (fill in) |
+| Release commit | `bb22033a241badf78a155f93f45867e163250cf1` |
+| CI run URL | <https://github.com/edgar-interbay/CampusEvents/actions/runs/47709882672> |
+| Artifact SHA-256 | `ba6bb19b37eb46ba03d8ccec037275ff64cb8f2ac709bea89cad281618633691` |
+| Deployed URL | <https://cems-emalave-6j5q.azurewebsites.net> |
+| Operator / date | Edgar Y. Malave Rivera / 2026-12-06 |
+| Smoke-test result | Pipeline `/Events` check passed. Manual live checks passed: catalog, search, filter, paging, Details, Draft 404, anonymous `/Admin` → login redirect, Identity cookie `secure; samesite=lax; httponly`, HSTS, HTTP → HTTPS 301 |
 
 ## Rollback
 

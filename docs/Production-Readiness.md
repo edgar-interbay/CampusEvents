@@ -9,8 +9,8 @@ This register records the operating decisions and evidence CEMS needs to run saf
 | `ConnectionStrings:DefaultConnection` | User Secrets | Host application settings / secret store (App Service connection string) | Correct target, encrypted transport, least-privilege account |
 | `SeedAccounts:*` | User Secrets (Development only) | Not deployed. Seeding runs only when `ASPNETCORE_ENVIRONMENT=Development` | Never set these in production |
 | `ASPNETCORE_ENVIRONMENT` | Launch profile | Host setting (`Production`) | Selects the generic error handler and HSTS |
-| `Application:TimeZoneId` | Unset (host zone) | Host setting, value chosen by the policy owner | **PENDING**: approved campus zone and DST policy. Until set, Event eligibility uses the host's zone. Azure hosts default to UTC |
-| Identity cookie | `HttpOnly`, `SameSite=Lax`, `Secure` outside Development, 8 h sliding | Application owner | Re-check on the deployed host over HTTPS |
+| `Application:TimeZoneId` | Unset (host zone) | Host setting `Application__TimeZoneId=America/Puerto_Rico` on the Azure Web App (course demo) | **PENDING**: formal approval of the campus zone and DST policy by the policy owner. Puerto Rico observes no DST |
+| Identity cookie | `HttpOnly`, `SameSite=Lax`, `Secure` outside Development, 8 h sliding | Application owner | Re-checked on the deployed host over HTTPS on 2026-12-06: `secure; samesite=lax; httponly` |
 | Data Protection key ring | Per-user profile | `DataProtection:KeysPath` pointing at persistent protected storage | **PENDING**: custodian and key-encryption choice. Without persistence, restarts can invalidate sessions |
 | Proxy, TLS, ports, SQL firewall | Local host | Infrastructure operator | Only trusted forwarding sources; HTTPS only; SQL reachable only from the app |
 
@@ -63,7 +63,7 @@ Privileged actions write a structured entry: `Security action {Action} by {Actor
 | Control | Owner | Evidence | Decision or outstanding action |
 | --- | --- | --- | --- |
 | HTTP/account abuse control | Application maintainer | `HardeningHttpTests` | Lab rate budget in place; lockout decision pending |
-| Application and SQL privileges | Deployment operator / DBA | Privilege matrix above | Runtime vs migration principal to be set at deployment (Lesson 10) |
+| Application and SQL privileges | Deployment operator / DBA | Privilege matrix above | Done (Lesson 10): migrations applied by the SQL admin principal from the operator workstation; the app connects as `cems_runtime` (`db_datareader` + `db_datawriter`); the GitHub deploy identity holds Website Contributor on the Web App only |
 | Sessions and key ring | Host security owner | Cookie settings in `Program.cs` | Key storage pending |
 | Participant information | Data/privacy owner | Data inventory | Retention pending |
 | Database recovery | DBA/backup operator | `docs/Recovery-and-Incident-Response.md` | RPO/RTO pending; no restore has been rehearsed |

@@ -2,6 +2,34 @@
 
 You create the Azure resources once by hand. After that, every push to `main` runs CI and, if it passes, deploys the tested ZIP. Keep every password out of GitHub, screenshots, and videos.
 
+## Deployment as executed (2026-12-06)
+
+| Item | Value |
+| --- | --- |
+| Subscription | Azure for Students |
+| Resource group | `rg-cems-emalave` |
+| Web App | `cems-emalave-6j5q` on Windows **Free F1** plan `plan-cems-f1`, .NET 10, HTTPS only, **Spain Central** |
+| SQL | Server `cems-sql-emalave-6j5q-fr`, database `cemsdb`, **free offer** with auto-pause, **France Central** |
+| Runtime SQL user | `cems_runtime` (`db_datareader` + `db_datawriter`) |
+| SQL firewall | Operator workstation IP plus each Web App possible outbound IP; "Allow Azure services" left off |
+| GitHub → Azure | User-assigned identity `id-cems-github-deploy`, federated credentials for `main`, Website Contributor on the Web App only |
+| Live URL | <https://cems-emalave-6j5q.azurewebsites.net> |
+
+**Why two regions.** The school subscription only allows five regions. In those regions:
+
+- West US 2 and Brazil South refused new SQL servers.
+- Chile Central refused the free database offer.
+- France Central granted the free database but had an F1 quota of 0.
+- Spain Central had F1 quota.
+
+The app and database therefore run in different European regions. Cross-region latency is acceptable for this demo.
+
+**Differences from the steps below:**
+
+- **Schema:** applied with `dotnet ef database update --connection <admin connection>` from the operator workstation instead of the portal query editor. The admin connection is passed only for that one command.
+- **GitHub OIDC:** configured with the Azure CLI instead of Deployment Center. The identity and its federated credentials are the same.
+- **Bootstrap:** both `Bootstrap__*` settings were deleted after the first Administrator sign-in.
+
 ## 1. Resources (Azure portal, Azure for Students subscription)
 
 1. **Resource group:** `rg-cems-<alias>` in one region that offers both App Service F1 and the Azure SQL free offer.
@@ -44,7 +72,7 @@ On start the app creates the Organizer and Administrator roles and the first Adm
 1. Web App → **Deployment Center** → Source *GitHub*, repository, branch `main`, build provider *GitHub Actions*, authentication **User-assigned identity (OpenID Connect)**. Save.
 2. Azure may commit its own workflow file to the repository. Delete it so only `cems-ci.yml` and `cems-deploy-azure.yml` remain.
 3. GitHub → Settings → Secrets and variables → Actions. Confirm secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. Add the **variable** `AZURE_WEBAPP_NAME` set to the Web App name.
-4. Push to `main` (or **Actions → CEMS Azure Deploy → Run workflow**). CI runs first; the deploy job runs only if CI passed, verifies the ZIP checksum, deploys, and checks `https://<app>.azurewebsites.net/Events`.
+4. Push to `main` (or **Actions → CEMS Azure Deploy → Run workflow**). CI runs first; the deploy job runs only if CI passed, verifies the ZIP checksum, deploys, and checks `https://<app-name>.azurewebsites.net/Events`.
 5. Put the live URL in `README.md`.
 
 ## 5. Demo data
