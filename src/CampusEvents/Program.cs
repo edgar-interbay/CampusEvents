@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 
@@ -19,7 +20,18 @@ builder.Services.AddSingleton<TimeProvider>(
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
 	?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+// Hosted SQL (the free Azure SQL offer auto-pauses when idle) briefly refuses connections while it
+// resumes. SqlWakeUpInterceptor retries only the connection open, so the app's explicit
+// transactions with row locks are never replayed (EnableRetryOnFailure would reject them).
+var retryConnectionOpen = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+	options.UseSqlServer(connectionString);
+	if (retryConnectionOpen)
+	{
+		options.AddInterceptors(new SqlWakeUpInterceptor());
+	}
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -130,12 +142,44 @@ else if (!app.Environment.IsEnvironment("Testing"))
 	// Hosted environments: ensure roles exist and optionally create the first Administrator
 	// from protected host settings (see Data/ProductionBootstrap.cs). Schema migrations are
 	// applied separately by the migration principal, never by the running app.
-	using var scope = app.Services.CreateScope();
-	var bootstrapLogger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("ProductionBootstrap");
-	await ProductionBootstrap.RunAsync(scope.ServiceProvider, builder.Configuration, bootstrapLogger);
+	// The free Azure SQL database auto-pauses when idle, and the first connection while it
+	// resumes fails with a transient error. Retry instead of letting startup crash the process.
+	var bootstrapLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ProductionBootstrap");
+	const int maxBootstrapAttempts = 6;
+	for (var attempt = 1; ; attempt++)
+	{
+		try
+		{
+			using var scope = app.Services.CreateScope();
+			await ProductionBootstrap.RunAsync(scope.ServiceProvider, builder.Configuration, bootstrapLogger);
+			break;
+		}
+		catch (Exception exception) when (attempt < maxBootstrapAttempts && IsTransientSqlFailure(exception))
+		{
+			bootstrapLogger.LogWarning(
+				"Database not available during startup (attempt {Attempt} of {MaxAttempts}); retrying in 15 seconds.",
+				attempt, maxBootstrapAttempts);
+			await Task.Delay(TimeSpan.FromSeconds(15));
+		}
+	}
 }
 
 app.Run();
+
+// True when the exception chain contains a SqlException, such as "database is not currently
+// available" while a paused serverless database resumes.
+static bool IsTransientSqlFailure(Exception exception)
+{
+	for (Exception? current = exception; current is not null; current = current.InnerException)
+	{
+		if (current is SqlException)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
 
 // Allows the existing integration-test project to host the real application.
 public partial class Program { }
